@@ -13,6 +13,7 @@
 import { extensionApi } from '../core/BrowserApi.js';
 import { createLogger, watchLogLevel } from '../core/ConsoleLogger.js';
 import { installAdBlockRules } from './AdBlockRules.js';
+import { installDownloadFilenameGuard } from './DownloadFilenameGuard.js';
 import { installImageCorsRules } from './ImageCorsRules.js';
 import './RequestInterceptor.js';
 import './MessageRouter.js';
@@ -29,6 +30,7 @@ function installSessionRules() {
 
 watchLogLevel(extensionApi);
 installSessionRules();
+installDownloadFilenameGuard();
 
 extensionApi?.runtime?.onStartup?.addListener(installSessionRules);
 

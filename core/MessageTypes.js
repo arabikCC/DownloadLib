@@ -25,6 +25,7 @@ export const MSG = Object.freeze({
     QUEUE_REMOVE: 'queueRemove',
     QUEUE_CLEAR: 'queueClear',
     QUEUE_START: 'queueStart',
+    REGISTER_DOWNLOAD_FILENAME: 'registerDownloadFilename',
     PLUGIN_CACHE: 'plugin:cache',
     PLUGIN_EXEC: 'plugin:exec'
 });

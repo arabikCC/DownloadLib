@@ -15,7 +15,7 @@ import { createController, DownloadContext } from './DownloadContext.js';
 import { EventBus } from './EventBus.js';
 import { ImageCompressor } from './ImageCompressor.js';
 import { MangaPatcher } from './MangaPatcher.js';
-import { PORT_KEEP_ALIVE } from './MessageTypes.js';
+import { MSG, PORT_KEEP_ALIVE } from './MessageTypes.js';
 import { PluginManager } from './PluginManager.js';
 import { sanitizeFilename } from './TextUtils.js';
 import {
@@ -1020,14 +1020,38 @@ export class DownloadManager {
         if (!downloads?.download)
             throw new Error('Сохранение файла недоступно: у расширения нет доступа к загрузкам браузера');
 
+        const safeName = safeFilename(filename);
         const url = URL.createObjectURL(blob);
         const release = this._revokeWhenDone(downloads, url);
         try {
-            const id = await downloads.download({ url, filename: safeFilename(filename), conflictAction: 'uniquify' });
+            await this._registerDownloadFilename(downloads, url, safeName);
+            const id = await downloads.download({ url, filename: safeName, conflictAction: 'uniquify' });
             release.track(id);
         } catch (error) {
             release.now();
             throw error;
+        }
+    }
+
+    /**
+     * В Chromium-браузерах (включая Яндекс Браузер) предварительно передаёт
+     * фону пару «blob-URL → имя файла» для downloads.onDeterminingFilename,
+     * чтобы имя не сбрасывалось на UUID blob-ссылки (Issue #45).
+     * @param {object} downloads - downloads API браузера.
+     * @param {string} url - Временный blob-URL.
+     * @param {string} filename - Очищенное имя файла.
+     * @returns {Promise<void>}
+     */
+    async _registerDownloadFilename(downloads, url, filename) {
+        if (!downloads.onDeterminingFilename || !extensionApi?.runtime?.sendMessage) return;
+        try {
+            await extensionApi.runtime.sendMessage({
+                action: MSG.REGISTER_DOWNLOAD_FILENAME,
+                url,
+                filename
+            });
+        } catch (error) {
+            log.warn('Failed to register download filename guard:', error);
         }
     }
 

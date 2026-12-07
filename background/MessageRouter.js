@@ -12,6 +12,7 @@ import { extensionApi, isExtensionUrl } from '../core/BrowserApi.js';
 import { createLogger } from '../core/ConsoleLogger.js';
 import { MSG, PORT_KEEP_ALIVE } from '../core/MessageTypes.js';
 import { extractSlug, isServiceHost, serviceConfigs, serviceKeyForUrl } from '../services/ServiceHosts.js';
+import { registerDownloadFilename } from './DownloadFilenameGuard.js';
 import * as downloadQueue from './DownloadQueueService.js';
 import { installImageCorsRules } from './ImageCorsRules.js';
 import { getPluginHosts, syncPluginHosts } from './PluginHosts.js';
@@ -308,6 +309,10 @@ const handlers = {
     [MSG.QUEUE_START]: {
         allow: 'extensionPage',
         handle: async () => ({ ok: true, ...await downloadQueue.start(openDownloadPage) })
+    },
+    [MSG.REGISTER_DOWNLOAD_FILENAME]: {
+        allow: 'extensionPage',
+        handle: msg => registerDownloadFilename(msg.url, msg.filename)
     },
     [MSG.PLUGIN_CACHE]: { allow: 'extensionPage', handle: cachePlugin },
     [MSG.PLUGIN_EXEC]: { allow: 'extensionPage', handle: execPlugin }
