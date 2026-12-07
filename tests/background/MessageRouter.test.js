@@ -948,4 +948,32 @@ describe('MessageRouter', () => {
             await expect(loadModule()).resolves.not.toThrow();
         });
     });
+
+    describe('registerDownloadFilename handler', () => {
+        beforeEach(async () => {
+            setupGlobals('chrome');
+            await loadModule();
+        });
+
+        it('Registers a blob filename when requested by an extension page', async () => {
+            const sendResponse = vi.fn();
+            const isAsync = capturedMessageCb({
+                action: 'registerDownloadFilename',
+                url: 'blob:chrome-extension://test-ext-id/123',
+                filename: 'Book.epub'
+            }, PAGE, sendResponse);
+            expect(isAsync).toBe(true);
+            await vi.waitFor(() => expect(sendResponse).toHaveBeenCalledWith({ ok: true }));
+        });
+
+        it('Rejects registerDownloadFilename from a service tab', () => {
+            const sendResponse = vi.fn();
+            capturedMessageCb({
+                action: 'registerDownloadFilename',
+                url: 'blob:chrome-extension://test-ext-id/123',
+                filename: 'Book.epub'
+            }, tabSender('https://mangalib.me/ru/manga/x'), sendResponse);
+            expect(sendResponse).toHaveBeenCalledWith({ ok: false, error: 'forbidden' });
+        });
+    });
 });

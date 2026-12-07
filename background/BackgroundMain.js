@@ -13,11 +13,13 @@
 import { extensionApi } from '../core/BrowserApi.js';
 import { createLogger, watchLogLevel } from '../core/ConsoleLogger.js';
 import { installAdBlockRules } from './AdBlockRules.js';
+import { installDownloadFilenameGuard } from './DownloadFilenameGuard.js';
 import './RequestInterceptor.js';
 import './MessageRouter.js';
 
 watchLogLevel(extensionApi);
 installAdBlockRules();
+installDownloadFilenameGuard();
 
 extensionApi?.runtime?.onStartup?.addListener(installAdBlockRules);
 

@@ -276,7 +276,11 @@ ExporterRegistry.register('fb2', FB2Exporter, { label: 'FB2' });
 
 #### `background/BackgroundMain.js`
 
-Точка входа фона. Подключает `RequestInterceptor` и `MessageRouter` (они устанавливают слушатели при импорте), включает отслеживание уровня логирования (`watchLogLevel`) и ставит правила блокировки рекламы (`installAdBlockRules`) — при загрузке фона и на `runtime.onStartup`.
+Точка входа фона. Подключает `RequestInterceptor` и `MessageRouter` (они устанавливают слушатели при импорте), включает отслеживание уровня логирования (`watchLogLevel`), ставит защиту имён сохраняемых файлов (`installDownloadFilenameGuard`) и правила блокировки рекламы (`installAdBlockRules`) — при загрузке фона и на `runtime.onStartup`.
+
+#### `background/DownloadFilenameGuard.js`
+
+Регистрирует единый слушатель `downloads.onDeterminingFilename` в Chromium-браузерах (включая Яндекс Браузер). Перед вызовом `downloads.download()` для временного `blob:`-URL `DownloadManager` передаёт пару `url → filename` сообщением `registerDownloadFilename`; слушатель принудительно подтверждает имя через `suggest({ filename, conflictAction: 'uniquify' })`, чтобы сторонние расширения или менеджер загрузок браузера не сбрасывали его на UUID `blob:`-ссылки. Записи очищаются сразу после срабатывания или по таймауту.
 
 #### `background/service-worker.js` и `background/background.html`
 
