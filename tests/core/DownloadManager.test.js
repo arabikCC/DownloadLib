@@ -306,6 +306,32 @@ describe('DownloadManager', () => {
             expect(globalThis.URL.createObjectURL).not.toHaveBeenCalled();
         });
 
+        it('Registers the blob filename with background when downloads.onDeterminingFilename exists', async () => {
+            const dm = new DownloadManager();
+            const sendMessage = vi.fn().mockResolvedValue({ ok: true });
+            mocks.extensionApi.runtime = { sendMessage };
+            downloadsMock.onDeterminingFilename = { addListener: vi.fn() };
+
+            await dm.saveFile(new Blob(['x']), 'Re:Zero - Том 47.epub');
+            expect(sendMessage).toHaveBeenCalledWith({
+                action: 'registerDownloadFilename',
+                url: 'bloburl',
+                filename: 'Re_Zero - Том 47.epub'
+            });
+            expect(downloadsMock.download).toHaveBeenCalledWith({
+                url: 'bloburl', filename: 'Re_Zero - Том 47.epub', conflictAction: 'uniquify'
+            });
+
+            const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            sendMessage.mockRejectedValueOnce(new Error('bg unavailable'));
+            await expect(dm.saveFile(new Blob(['x']), 'Book.epub')).resolves.toBeUndefined();
+            expect(warnSpy).toHaveBeenCalledWith(
+                '[DownloadManager] Failed to register download filename guard:',
+                expect.any(Error)
+            );
+            warnSpy.mockRestore();
+        });
+
         it('safeFilename keeps the extension and trims dots and spaces', () => {
             expect(safeFilename('Title.fb2')).toBe('Title.fb2');
             expect(safeFilename('  ..Ti<t>le..  .epub')).toBe('Ti_t_le.epub');
