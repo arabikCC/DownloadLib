@@ -877,11 +877,12 @@ export class DownloadManager {
                         `Сохранение тома ${volume}${partIndex > 1 ? `, часть ${partIndex}` : ''}...`, progress);
                     const batchCover = await resolveCover(volume);
                     const file = await exporter.export({ ...manga, name: manga.name + suffix }, batch, batchCover);
-                    if (downloadState.targetDirHandle || downloadState.folderSettings?.subfolder) {
+                    const { targetDirHandle, folderSettings } = downloadState;
+                    if (targetDirHandle || folderSettings?.subfolder || folderSettings?.overwriteExisting) {
                         await this.saveFile(file.blob, file.filename, {
-                            targetDirHandle: downloadState.targetDirHandle,
+                            targetDirHandle,
                             seriesName: manga.name,
-                            folderSettings: downloadState.folderSettings
+                            folderSettings
                         });
                     } else
                         await this.saveFile(file.blob, file.filename);
@@ -1138,7 +1139,8 @@ export class DownloadManager {
      * @param {Blob} blob - Содержимое файла.
      * @param {string} filename - Имя сохраняемого файла.
      * @param {{targetDirHandle?: ?FileSystemDirectoryHandle, seriesName?: string,
-     * folderSettings?: {subfolder?: string, createSeriesFolder?: boolean}}} [options] -
+     * folderSettings?: {subfolder?: string, createSeriesFolder?: boolean,
+     * overwriteExisting?: boolean}}} [options] -
      * Настройки пути сохранения.
      * @returns {Promise<void>}
      * @throws {Error} Если downloads API недоступен или браузер отклонил загрузку.
@@ -1164,12 +1166,13 @@ export class DownloadManager {
                 createSeriesFolder: folderSettings.createSeriesFolder !== false
             })
             : cleanName;
+        const conflictAction = folderSettings.overwriteExisting ? 'overwrite' : 'uniquify';
 
         const url = URL.createObjectURL(blob);
         const release = this._revokeWhenDone(downloads, url);
         try {
-            await this._registerDownloadFilename(downloads, url, downloadPath);
-            const id = await downloads.download({ url, filename: downloadPath, conflictAction: 'uniquify' });
+            await this._registerDownloadFilename(downloads, url, downloadPath, conflictAction);
+            const id = await downloads.download({ url, filename: downloadPath, conflictAction });
             release.track(id);
         } catch (error) {
             release.now();
@@ -1184,16 +1187,15 @@ export class DownloadManager {
      * @param {object} downloads - downloads API браузера.
      * @param {string} url - Временный blob-URL.
      * @param {string} filename - Очищенное имя файла.
+     * @param {'uniquify'|'overwrite'} [conflictAction='uniquify'] - Действие при совпадении имени.
      * @returns {Promise<void>}
      */
-    async _registerDownloadFilename(downloads, url, filename) {
+    async _registerDownloadFilename(downloads, url, filename, conflictAction = 'uniquify') {
         if (!downloads.onDeterminingFilename || !extensionApi?.runtime?.sendMessage) return;
         try {
-            await extensionApi.runtime.sendMessage({
-                action: MSG.REGISTER_DOWNLOAD_FILENAME,
-                url,
-                filename
-            });
+            const message = { action: MSG.REGISTER_DOWNLOAD_FILENAME, url, filename };
+            if (conflictAction === 'overwrite') message.conflictAction = conflictAction;
+            await extensionApi.runtime.sendMessage(message);
         } catch (error) {
             log.warn('Failed to register download filename guard:', error);
         }

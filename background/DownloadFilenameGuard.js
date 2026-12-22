@@ -18,7 +18,7 @@ const log = createLogger('DownloadFilenameGuard');
 /** Сколько хранить ожидаемое имя файла до срабатывания onDeterminingFilename. */
 export const PENDING_FILENAME_TTL_MS = 60 * 1000;
 
-/** Карта blob-URL → { filename, timer } для активных сохранений расширения. */
+/** Карта blob-URL → { filename, conflictAction, timer } для активных сохранений расширения. */
 const pending = new Map();
 
 let installed = false;
@@ -41,15 +41,17 @@ function clearPending(url) {
  * срабатывания onDeterminingFilename либо по таймауту PENDING_FILENAME_TTL_MS.
  * @param {string} url - blob-URL загружаемого файла.
  * @param {string} filename - Очищенное имя файла.
+ * @param {'uniquify'|'overwrite'} [conflictAction='uniquify'] - Действие при совпадении имени.
  * @returns {{ok: boolean}} Результат регистрации.
  */
-export function registerDownloadFilename(url, filename) {
+export function registerDownloadFilename(url, filename, conflictAction = 'uniquify') {
     if (typeof url !== 'string' || !url.startsWith('blob:') || typeof filename !== 'string' || !filename)
         return { ok: false };
 
+    const safeAction = conflictAction === 'overwrite' ? 'overwrite' : 'uniquify';
     clearPending(url);
     const timer = setTimeout(() => pending.delete(url), PENDING_FILENAME_TTL_MS);
-    pending.set(url, { filename, timer });
+    pending.set(url, { filename, conflictAction: safeAction, timer });
     return { ok: true };
 }
 
@@ -76,7 +78,7 @@ export function installDownloadFilenameGuard() {
             return;
         }
         clearPending(url);
-        suggest({ filename: entry.filename, conflictAction: 'uniquify' });
+        suggest({ filename: entry.filename, conflictAction: entry.conflictAction });
     });
 
     installed = true;

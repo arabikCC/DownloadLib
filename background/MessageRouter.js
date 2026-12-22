@@ -312,7 +312,7 @@ const handlers = {
     },
     [MSG.REGISTER_DOWNLOAD_FILENAME]: {
         allow: 'extensionPage',
-        handle: msg => registerDownloadFilename(msg.url, msg.filename)
+        handle: msg => registerDownloadFilename(msg.url, msg.filename, msg.conflictAction)
     },
     [MSG.PLUGIN_CACHE]: { allow: 'extensionPage', handle: cachePlugin },
     [MSG.PLUGIN_EXEC]: { allow: 'extensionPage', handle: execPlugin }

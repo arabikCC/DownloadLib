@@ -59,6 +59,18 @@ describe('background/DownloadFilenameGuard', () => {
         const suggestEmpty = vi.fn();
         listener(null, suggestEmpty);
         expect(suggestEmpty).toHaveBeenCalledWith();
+
+        expect(registerDownloadFilename('blob:chrome-extension://ext/uuid-2', 'Manga.cbz', 'overwrite'))
+            .toEqual({ ok: true });
+        const suggestOverwrite = vi.fn();
+        listener({ url: 'blob:chrome-extension://ext/uuid-2' }, suggestOverwrite);
+        expect(suggestOverwrite).toHaveBeenCalledWith({ filename: 'Manga.cbz', conflictAction: 'overwrite' });
+
+        expect(registerDownloadFilename('blob:chrome-extension://ext/uuid-3', 'Safe.cbz', 'prompt'))
+            .toEqual({ ok: true });
+        const suggestFallback = vi.fn();
+        listener({ url: 'blob:chrome-extension://ext/uuid-3' }, suggestFallback);
+        expect(suggestFallback).toHaveBeenCalledWith({ filename: 'Safe.cbz', conflictAction: 'uniquify' });
     });
 
     it('Rejects invalid or non-blob registrations and expires unused entries after TTL', async () => {

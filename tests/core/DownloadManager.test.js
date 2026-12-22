@@ -322,6 +322,19 @@ describe('DownloadManager', () => {
                 url: 'bloburl', filename: 'Re_Zero - Том 47.epub', conflictAction: 'uniquify'
             });
 
+            await dm.saveFile(new Blob(['x']), 'Book.cbz', {
+                folderSettings: { subfolder: 'Manga', overwriteExisting: true }
+            });
+            expect(sendMessage).toHaveBeenCalledWith({
+                action: 'registerDownloadFilename',
+                url: 'bloburl',
+                filename: 'Manga/Book.cbz',
+                conflictAction: 'overwrite'
+            });
+            expect(downloadsMock.download).toHaveBeenCalledWith({
+                url: 'bloburl', filename: 'Manga/Book.cbz', conflictAction: 'overwrite'
+            });
+
             const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
             sendMessage.mockRejectedValueOnce(new Error('bg unavailable'));
             await expect(dm.saveFile(new Blob(['x']), 'Book.epub')).resolves.toBeUndefined();
@@ -2023,7 +2036,17 @@ describe('DownloadManager', () => {
                 folderSettings: { subfolder: 'Manga', createSeriesFolder: true }
             });
             expect(downloadsMock.download).toHaveBeenCalledWith(expect.objectContaining({
-                filename: 'Manga/My_ Series/Series Том 01.cbz'
+                filename: 'Manga/My_ Series/Series Том 01.cbz',
+                conflictAction: 'uniquify'
+            }));
+
+            await dm.saveFile(blob, 'Series Том 01.cbz', {
+                seriesName: 'My: Series',
+                folderSettings: { subfolder: 'Manga', createSeriesFolder: true, overwriteExisting: true }
+            });
+            expect(downloadsMock.download).toHaveBeenCalledWith(expect.objectContaining({
+                filename: 'Manga/My_ Series/Series Том 01.cbz',
+                conflictAction: 'overwrite'
             }));
         });
 
